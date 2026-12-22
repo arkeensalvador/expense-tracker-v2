@@ -411,9 +411,27 @@ function isFixed(el: HTMLElement) {
   return false
 }
 
+function bottomInset() {
+  const nav = document.querySelector<HTMLElement>('nav.bottom')
+  if (!nav) return 0
+  const style = getComputedStyle(nav)
+  const r = nav.getBoundingClientRect()
+  const rawVh = window.innerHeight
+  if (
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    r.width <= 0 ||
+    r.height <= 0 ||
+    r.top <= rawVh * 0.5 ||
+    r.bottom < rawVh - 2
+  )
+    return 0
+  return Math.max(0, rawVh - r.top)
+}
+
 function ensureVisible(el: HTMLElement, margin: number) {
   const r = el.getBoundingClientRect()
-  const vh = window.innerHeight
+  const vh = window.innerHeight - bottomInset()
   let delta = 0
   if (r.top < margin) delta = r.top - margin
   else if (r.bottom > vh - margin) delta = r.bottom - (vh - margin)
@@ -472,7 +490,7 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
       const card = tipRef.current
       if (!card) return
       const vw = window.innerWidth
-      const vh = window.innerHeight
+      const vh = window.innerHeight - bottomInset()
       const tw = card.offsetWidth
       const th = card.offsetHeight
       const margin = 12
@@ -561,7 +579,7 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
       const w = card?.offsetWidth ?? 370
       const h = card?.offsetHeight ?? 300
       const vw = window.innerWidth
-      const vh = window.innerHeight
+      const vh = window.innerHeight - bottomInset()
       setGeo({
         index,
         box: null,
@@ -608,7 +626,7 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
           card.offsetWidth,
           card.offsetHeight,
           window.innerWidth,
-          window.innerHeight,
+          window.innerHeight - bottomInset(),
         )
         if (
           prev.box.top === r.top &&

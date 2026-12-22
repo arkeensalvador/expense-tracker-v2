@@ -25,6 +25,16 @@ def walk(page: Page):
         assert (
             box['x'] + box['width'] <= vw + 1 and box['y'] + box['height'] <= vh + 1
         ), (total, title, 'card off bottom/right', box, vw, vh)
+        nav = page.locator('nav.bottom')
+        if nav.is_visible():
+            nav_box = nav.bounding_box()
+            assert box['y'] + box['height'] <= nav_box['y'] + 0.5, (
+                total,
+                title,
+                'card covers the bottom nav',
+                box,
+                nav_box,
+            )
         ring = page.locator('.tour-ring')
         expect(ring).to_have_count(1)
         r = ring.bounding_box()
@@ -100,12 +110,24 @@ if __name__ == '__main__':
         expect(mobile.locator('.tour-welcome')).to_be_visible()
         expect(mobile.locator('#tour-welcome-title')).to_have_text('Welcome to Saldo')
         assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        nav = mobile.locator('nav.bottom')
+        nav_box = nav.bounding_box()
+        welcome_box = mobile.locator('.tour-welcome').bounding_box()
+        assert welcome_box['y'] + welcome_box['height'] <= nav_box['y'] + 0.5
         mobile.get_by_role('button', name='Next', exact=True).click()
         assert len(walk(mobile)) == EXPECTED_STEPS
         assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
         assert mobile.evaluate("localStorage.getItem('saldo.onboarding.seen')") == '1'
         mobile.reload(wait_until='networkidle')
         expect(mobile.locator('.tour-card')).to_have_count(0)
+        # The bottom navigation stays fixed at the bottom while the page scrolls.
+        nav_box = nav.bounding_box()
+        assert nav_box and abs(nav_box['y'] + nav_box['height'] - 844) < 1, nav_box
+        mobile.evaluate('window.scrollTo(0, 500)')
+        mobile.wait_for_timeout(120)
+        nav_box = nav.bounding_box()
+        assert nav_box and abs(nav_box['y'] + nav_box['height'] - 844) < 1, nav_box
+        mobile.evaluate('window.scrollTo(0, 0)')
         mobile.get_by_role('button', name='More', exact=True).click()
         mobile.get_by_role('button', name='Guide', exact=True).click()
         mobile.get_by_role('button', name='Start walkthrough').click()
