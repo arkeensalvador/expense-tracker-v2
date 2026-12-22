@@ -2245,3 +2245,12 @@ dt {
     border-radius: 12px;
   }
 }
+
+/* Keep form controls at 16px on mobile so iOS Safari never zooms on focus. */
+@media (max-width: 960px), (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='color']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}

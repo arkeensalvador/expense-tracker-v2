@@ -232,14 +232,24 @@ export function Distribution({ rows, accounts = false }: { rows: Entry[]; accoun
                 nameKey="name"
                 innerRadius={52}
                 outerRadius={74}
-                paddingAngle={2}
+                paddingAngle={0}
+                startAngle={90}
+                endAngle={-270}
+                isAnimationActive={false}
                 stroke="none"
               >
                 {positive.map((c) => (
                   <Cell key={c.id} fill={c.color} />
                 ))}
               </Pie>
-              <Tooltip formatter={(v) => money(Number(v))} />
+              <Tooltip
+                contentStyle={{
+                  borderRadius: 12,
+                  borderColor: 'var(--line)',
+                  background: 'var(--surface)',
+                }}
+                formatter={(v) => money(Number(v))}
+              />
             </PieChart>
           </ResponsiveContainer>
         </div>

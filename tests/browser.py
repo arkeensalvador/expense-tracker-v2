@@ -138,6 +138,12 @@ def exercise(page):
     dialog.locator('input[type=file]').set_input_files('public/logo/favicon-16.png')
     submit()
     expect(page.locator(".balance-number")).to_have_text("₱12,250.25")
+    expenses_donut = page.locator(".panel").filter(
+        has=page.get_by_role("heading", name="Expenses by category", exact=True)
+    )
+    sector = expenses_donut.locator("path.recharts-sector")
+    expect(sector).to_have_count(1)
+    assert sector.evaluate("el => el.getTotalLength()") > 790
     button("Set monthly budget").click()
     calendar("Month").get_by_role("button",name="This month",exact=True).click()
     field("amount").fill('500')
@@ -254,8 +260,18 @@ def exercise(page):
         check_dropdown_spacing(page)
     button("Add transaction").click()
     expect(field('amount')).to_be_visible()
+    assert page.evaluate(
+        """() => [...document.querySelectorAll(
+          "input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])"
+        )].every(el => parseFloat(getComputedStyle(el).fontSize) >= 16)"""
+    )
     check_dropdown_spacing(page)
     popup = calendar("Date and time")
+    assert page.evaluate(
+        """() => [...document.querySelectorAll(
+          "input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color])"
+        )].every(el => parseFloat(getComputedStyle(el).fontSize) >= 16)"""
+    )
     assert popup.evaluate("el => el.getBoundingClientRect().right <= innerWidth && el.getBoundingClientRect().left >= 0")
     page.keyboard.press('Escape')
     expect(button('Date and time')).to_be_focused()
