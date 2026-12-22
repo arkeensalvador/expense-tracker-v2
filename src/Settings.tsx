@@ -131,7 +131,7 @@ export function Settings({ reminders }: { reminders: Reminders }) {
             Automatic backup is disabled. Choose a folder or export JSON to protect your records.
           </Notice>
         ) : null}
-        <dl className="metadata">
+        <dl className="metadata" data-tour="backup-status">
           <dt>Backup folder</dt>
           <dd>{m.folder?.name ?? 'None selected'}</dd>
           <dt>Last successful backup</dt>
@@ -186,7 +186,7 @@ export function Settings({ reminders }: { reminders: Reminders }) {
           JSON includes receipts and all accounts. Files are unencrypted. Importing requires a
           preview and confirmation.
         </p>
-        <div className="inline-actions">
+        <div className="inline-actions" data-tour="manual-backup">
           <button
             className="btn"
             onClick={() =>

@@ -85,6 +85,7 @@ export function Transactions({ account = '' }: { account?: string }) {
   return (
     <Panel
       title={rows.length + ' transaction' + (rows.length === 1 ? '' : 's')}
+      tour="transactions"
       action={
         selected.length > 0 && (
           <button className="btn danger" onClick={() => setDeleting(selected)}>
@@ -116,7 +117,7 @@ export function Transactions({ account = '' }: { account?: string }) {
           </p>
         </DeleteConfirmation>
       )}
-      <div className="filters">
+      <div className="filters" data-tour="tx-filters">
         <label className="search">
           <Search size={17} />
           <input
@@ -318,7 +319,7 @@ export function Accounts({ compact = false }: { compact?: boolean }) {
   return (
     <>
       {!compact && (
-        <div className="inline-actions mb-5">
+        <div className="inline-actions mb-5" data-tour="accounts-actions">
           <button className="btn primary" onClick={() => edit({ form: 'account' })}>
             <Plus />
             Add account
@@ -400,6 +401,7 @@ export function Categories() {
         <Panel
           key={kind}
           title={kind === 'expense' ? 'Expenses' : 'Income'}
+          tour={kind === 'expense' ? 'categories' : undefined}
           action={
             <button className="link" onClick={() => edit({ form: 'category', kind })}>
               <Plus size={17} />
@@ -528,8 +530,9 @@ export function Budgets() {
   return (
     <Panel
       title="Monthly limits"
+      tour="budgets"
       action={
-        <button className="btn primary" onClick={() => edit({ form: 'budget', period })}>
+        <button className="btn primary" data-tour="add-budget" onClick={() => edit({ form: 'budget', period })}>
           <Plus />
           Add budget
         </button>

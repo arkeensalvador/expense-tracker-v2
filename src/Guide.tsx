@@ -8,6 +8,7 @@ import {
   ChartPie,
   Database,
   HandCoins,
+  Play,
   Plus,
   ShieldCheck,
   Target,
@@ -79,7 +80,7 @@ function Section({
   )
 }
 
-export function Guide() {
+export function Guide({ onTour }: { onTour: () => void }) {
   const { data, edit, go } = useTracker()
   const empty = !data.transactions.length
   return (
@@ -113,6 +114,13 @@ export function Guide() {
                 browser—there is no account to create and no cloud sync. Start with the basics
                 below, then dip into each section whenever you need it.
               </p>
+              <div className="guide-hero-actions">
+                <button className="btn guide-tour-start" onClick={onTour}>
+                  <Play size={16} />
+                  Start walkthrough
+                </button>
+                <span>Step-by-step tour of every page</span>
+              </div>
             </div>
             <ol className="guide-steps">
               <li>

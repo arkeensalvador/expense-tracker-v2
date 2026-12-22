@@ -129,7 +129,7 @@ export function NotificationSettings({ reminders }: { reminders: Reminders }) {
           <p className="reminder-info">{issue || unavailable}</p>
         )
       )}
-      <div className="inline-actions">
+      <div className="inline-actions" data-tour="reminder-actions">
         {enabled ? (
           <>
             <button className="btn primary" disabled={busy || syncing || !!issue} onClick={test}>

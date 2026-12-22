@@ -1,0 +1,88 @@
+"""Run against npm run preview with Playwright and Chromium installed."""
+from playwright.sync_api import Page, expect, sync_playwright
+
+ORIGIN = 'http://127.0.0.1:4173/'
+EXPECTED_STEPS = 25
+
+
+def walk(page: Page):
+    total = 0
+    titles = []
+    while True:
+        page.wait_for_timeout(260)
+        total += 1
+        card = page.locator('.tour-card')
+        expect(card).to_be_visible()
+        title = page.locator('#tour-title').inner_text()
+        titles.append(title)
+        expect(page.locator('.tour-step-label')).to_have_text(
+            f'Step {total} of {EXPECTED_STEPS}'
+        )
+        vw, vh = page.evaluate('[innerWidth, innerHeight]')
+        box = card.bounding_box()
+        assert box and box['x'] >= -1 and box['y'] >= -1, (total, title, 'card off top/left', box)
+        assert (
+            box['x'] + box['width'] <= vw + 1 and box['y'] + box['height'] <= vh + 1
+        ), (total, title, 'card off bottom/right', box, vw, vh)
+        ring = page.locator('.tour-ring')
+        expect(ring).to_have_count(1)
+        r = ring.bounding_box()
+        assert r and r['width'] > 8 and r['height'] > 8, (total, title, 'missing spotlight', r)
+        button = page.locator('.tour-footer .btn.primary')
+        if button.inner_text().strip() == 'Finish':
+            button.click()
+            break
+        assert total < EXPECTED_STEPS + 1, 'Walkthrough did not finish'
+        page.keyboard.press('ArrowRight')
+        expect(page.locator('#tour-title')).not_to_have_text(title)
+        page.wait_for_selector('.tour-ring')
+    expect(page.locator('.tour-card')).to_have_count(0)
+    expect(page.get_by_role('heading', name='Guide', exact=True)).to_be_visible()
+    return titles
+
+
+def exercise(page: Page):
+    page.set_default_timeout(8000)
+    page.goto(ORIGIN, wait_until='networkidle')
+    page.evaluate('navigator.serviceWorker.ready.then(() => true)')
+    page.get_by_role('button', name='Guide', exact=True).click()
+    page.get_by_role('button', name='Start walkthrough').click()
+    titles = walk(page)
+    assert len(titles) == EXPECTED_STEPS
+
+    # Keyboard step navigation, focus containment and Escape.
+    page.get_by_role('button', name='Start walkthrough').click()
+    expect(page.locator('.tour-card')).to_be_visible()
+    page.wait_for_timeout(200)
+    page.keyboard.press('ArrowRight')
+    expect(page.locator('.tour-step-label')).to_have_text(f'Step 2 of {EXPECTED_STEPS}')
+    page.locator('.tour-footer .btn').filter(has_text='Back').click()
+    expect(page.locator('.tour-step-label')).to_have_text(f'Step 1 of {EXPECTED_STEPS}')
+    for _ in range(6):
+        page.keyboard.press('Tab')
+        assert page.evaluate("!!document.activeElement.closest('.tour-card')"), (
+            'Focus escaped the walkthrough'
+        )
+    page.keyboard.press('Escape')
+    expect(page.locator('.tour-card')).to_have_count(0)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        desktop = browser.new_page(viewport={'width': 1440, 'height': 950})
+        exercise(desktop)
+        desktop.close()
+
+        mobile = browser.new_page(viewport={'width': 390, 'height': 844})
+        mobile.set_default_timeout(8000)
+        mobile.goto(ORIGIN, wait_until='networkidle')
+        mobile.get_by_role('button', name='More', exact=True).click()
+        mobile.get_by_role('button', name='Guide', exact=True).click()
+        mobile.get_by_role('button', name='Start walkthrough').click()
+        assert len(walk(mobile)) == EXPECTED_STEPS
+        assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        mobile.close()
+        browser.close()
+        print('Guide walkthrough covers every step on desktop and mobile.')

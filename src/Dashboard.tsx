@@ -125,7 +125,7 @@ export function Dashboard({ range }: { range: Range }) {
         <p className="muted">Monthly savings and budget for {displayDate(period, 'MMMM yyyy')}</p>
       )}
       <div className="overview">
-        <section className="balance">
+        <section className="balance" data-tour="balance">
           <Banknote />
           <div className="inline-actions">
             {overview.total ? 'Balance before debt' : 'Total balance'}
@@ -145,7 +145,7 @@ export function Dashboard({ range }: { range: Range }) {
             ))}
           </div>
         </section>
-        <div className="summary">
+        <div className="summary" data-tour="stats">
           {stats.map(({ title, value, icon: Icon, tone }) => (
             <div key={title} className="stat">
               <span className={'mark ' + tone}>
@@ -165,7 +165,7 @@ export function Dashboard({ range }: { range: Range }) {
 
         <BudgetGauge period={period} />
       </div>
-      <div className="dashboard-row">
+      <div className="dashboard-row" data-tour="dashboard-lists">
         <Panel title="Recent transactions" action={<LinkTo page="Transactions" />}>
           <Entries rows={rows.slice(0, 5)} />
         </Panel>

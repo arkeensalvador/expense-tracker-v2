@@ -1,4 +1,4 @@
-import { Component, useState, useEffect, lazy, Suspense, type ReactNode } from 'react'
+import { Component, useCallback, useState, useEffect, lazy, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -33,6 +33,7 @@ import { Debts, DebtReminders } from './Debts'
 import { Forms } from './Forms'
 import { Settings } from './Settings'
 import { Guide } from './Guide'
+import { Walkthrough } from './Walkthrough'
 import { useReminders } from './push'
 
 const Dashboard = lazy(() => import('./Dashboard').then((m) => ({ default: m.Dashboard })))
@@ -64,6 +65,7 @@ function Workspace({ data }: { data: Data }) {
   const [account, setAccount] = useState('')
   const [editor, edit] = useState<Editor>()
   const [more, openMore] = useState(false)
+  const [tour, setTour] = useState(false)
   const [today, setDay] = useState(day())
   const { selected, picker } = useRange(today)
   const { ask, confirmation } = useConfirmation()
@@ -71,6 +73,14 @@ function Workspace({ data }: { data: Data }) {
   const dark = data.settings[0].theme === 'dark'
   const toggle = () =>
     run(() => save('settings', { id: 'preferences', theme: dark ? 'light' : 'dark' }))
+  const go = useCallback((next: Page, id = '') => {
+    setPage(next)
+    setAccount(id)
+    openMore(false)
+    window.scrollTo(0, 0)
+  }, [])
+  const startTour = useCallback(() => setTour(true), [])
+  const closeTour = useCallback(() => setTour(false), [])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])
@@ -95,13 +105,7 @@ function Workspace({ data }: { data: Data }) {
       clearInterval(timer)
       document.removeEventListener('visibilitychange', update)
     }
-  }, [])
-  function go(next: Page, id = '') {
-    setPage(next)
-    setAccount(id)
-    openMore(false)
-    window.scrollTo(0, 0)
-  }
+  }, [go])
   function link(p: Page) {
     const Icon = nav[p]
     return (
@@ -123,6 +127,7 @@ function Workspace({ data }: { data: Data }) {
   const theme = (
     <button
       className="theme"
+      data-tour="theme"
       title={dark ? 'Light mode' : 'Dark mode'}
       aria-label={dark ? 'Light mode' : 'Dark mode'}
       onClick={toggle}
@@ -140,7 +145,7 @@ function Workspace({ data }: { data: Data }) {
     <Tracker.Provider value={{ data, today, edit, go, ask }}>
       <aside>
         {logo}
-        <nav>
+        <nav data-tour="nav">
           {pages.slice(0, 3).map(link)}
           <hr />
           {pages.slice(3, -1).map(link)}
@@ -167,7 +172,7 @@ function Workspace({ data }: { data: Data }) {
           <div className="header-actions">
             {(page === 'Dashboard' || page === 'Reports') && picker}
             {theme}
-            <button className="btn primary add" onClick={add}>
+            <button className="btn primary add" data-tour="add" onClick={add}>
               <Plus />
               {isDebtPage ? 'Add debt' : 'Add transaction'}
             </button>
@@ -177,7 +182,7 @@ function Workspace({ data }: { data: Data }) {
           {page === 'Dashboard' && <Dashboard range={selected} />}
           {page === 'Transactions' && <Transactions key={account} account={account} />}
           {page === 'Accounts' && (
-            <Panel title="Accounts and wallets">
+            <Panel title="Accounts and wallets" tour="accounts">
               <Accounts />
             </Panel>
           )}
@@ -185,28 +190,29 @@ function Workspace({ data }: { data: Data }) {
           {page === 'Budgets' && <Budgets />}
           {page === 'Categories' && <Categories />}
           {page === 'Savings goals' && (
-            <Panel title="Your goals">
+            <Panel title="Your goals" tour="goals">
               <Goals />
             </Panel>
           )}
           {page === 'Upcoming bills' && (
             <div className="stack">
               <DebtReminders />
-              <Panel title="Recurring bills">
+              <Panel title="Recurring bills" tour="bills">
                 <Bills />
               </Panel>
             </div>
           )}
           {page === 'Reports' && <Reports range={selected} />}
-          {page === 'Guide' && <Guide />}
+          {page === 'Guide' && <Guide onTour={startTour} />}
           {page === 'Settings' && <Settings reminders={reminders} />}
         </Suspense>
       </main>
-      <nav className="bottom">
+      <nav className="bottom" data-tour="nav">
         {link('Dashboard')}
         {link('Transactions')}
         <button
           className="fab"
+          data-tour="add"
           aria-label={isDebtPage ? 'Quick add debt' : 'Add transaction'}
           onClick={add}
         >
@@ -224,6 +230,7 @@ function Workspace({ data }: { data: Data }) {
         </Modal>
       )}
       {editor && <Forms editor={editor} close={() => edit(undefined)} />}
+      {tour && <Walkthrough page={page} close={closeTour} />}
       {confirmation}
       <Notifications dark={dark} />
     </Tracker.Provider>

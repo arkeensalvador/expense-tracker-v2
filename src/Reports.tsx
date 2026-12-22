@@ -81,7 +81,7 @@ export function Reports({ range }: { range: Range }) {
   ]
   return (
     <div className="stack">
-      <div className="inline-actions no-print">
+      <div className="inline-actions no-print" data-tour="reports-toolbar">
         <Select
           label="Group expenses by"
           value={unit}

@@ -233,14 +233,16 @@ export function Panel({
   action,
   children,
   className = '',
+  tour,
 }: {
   title: string
   action?: ReactNode
   children: ReactNode
   className?: string
+  tour?: string
 }) {
   return (
-    <section className={'panel ' + className}>
+    <section className={'panel ' + className} data-tour={tour}>
       <div className="section-heading">
         <h2>{title}</h2>
         {action}

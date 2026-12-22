@@ -50,7 +50,7 @@ export function DebtSummary({
   const next = summary.plans.find((p) => p.remaining)
   const more = summary.upcoming.length - 1
   return (
-    <section className="debt-summary panel" aria-label="Debt overview">
+    <section className="debt-summary panel" aria-label="Debt overview" data-tour="debt-summary">
       <div>
         <span className="mark peach">
           <HandCoins size={20} />
@@ -362,7 +362,7 @@ export function Debts() {
   return (
     <div className="stack">
       <DebtSummary summary={summary} />
-      <Panel title="Repayment plans">
+      <Panel title="Repayment plans" tour="debts">
         {summary.plans.map((plan) => (
           <DebtRow key={plan.debt.id} plan={plan} />
         ))}
