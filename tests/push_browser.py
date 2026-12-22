@@ -94,6 +94,16 @@ def exercise(browser):
     button('Settings').click()
     expect(check('7 days')).to_be_checked()
     expect(panel.locator('.reminder-status')).to_have_text('On')
+    page.context.set_offline(True)
+    check('Recurring bills').click()
+    expect(panel.get_by_role('alert')).to_contain_text('Connect to the internet')
+    page.context.set_offline(False)
+    expect(panel.locator('.reminder-status')).to_have_text('On')
+    assert posts[-1]['dates'] == [] and posts[-1]['dailyFrom'] is None
+    check('Recurring bills').click()
+    expect(check('Recurring bills')).to_be_checked()
+    expect(panel.locator('.reminder-status')).to_have_text('On')
+    assert posts[-1]['dates'][-1] == today.isoformat()
     if os.getenv('SALDO_SCREENSHOTS'):
         panel.screenshot(path='.qa/notifications.png')
     choose('Appearance', 'Dark')
@@ -130,6 +140,13 @@ def exercise(browser):
     assert page.evaluate("localStorage.getItem('sub')") is None
     assert not errors, errors
     page.close()
+
+    safari = browser.new_page(user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')
+    safari.goto(origin, wait_until='networkidle')
+    safari.get_by_role('button', name='Settings', exact=True).click()
+    expect(safari.locator('.reminder-info')).to_contain_text('Add to Home Screen')
+    expect(safari.get_by_role('button',name='Enable notifications')).to_be_disabled()
+    safari.close()
 
 
 if __name__ == '__main__':
