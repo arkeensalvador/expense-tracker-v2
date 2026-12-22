@@ -51,9 +51,17 @@ export async function preparePush() {
   const config = await request()
   if (!config.publicKey)
     throw new UserError('Set up Web Push on Vercel to enable phone notifications.')
-  const registration = await navigator.serviceWorker.getRegistration()
-  if (!registration?.active)
-    throw new UserError('Reload Saldo after installation to finish setting up notifications.')
+  // Settings can open before the first registration even starts. Wait here so the
+  // later tap can call subscribe directly, while iOS still has the user gesture.
+  let timer: number | undefined
+  const registration = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => {
+        reject(new UserError('Saldo is still installing. Check your connection and tap Retry.'))
+      }, 30000)
+    }),
+  ]).finally(() => window.clearTimeout(timer))
   const key = config.publicKey.replace(/-/g, '+').replace(/_/g, '/')
   return { registration, key: Uint8Array.from(atob(key), (c) => c.charCodeAt(0)) }
 }

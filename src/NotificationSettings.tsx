@@ -117,6 +117,11 @@ export function NotificationSettings({ reminders }: { reminders: Reminders }) {
         delivery service. Names and amounts stay on this device.
       </p>
       {paused && <p className="muted">{paused}</p>}
+      {!enabled && !setup && !issue && !unavailable && !error && (
+        <p className="reminder-info" role="status">
+          Preparing notifications…
+        </p>
+      )}
       {error ? (
         <Notice error>{error}</Notice>
       ) : (
