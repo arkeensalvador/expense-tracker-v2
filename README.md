@@ -2,7 +2,7 @@
 
 A personal expense tracker for Philippine pesos. Saldo keeps financial records in IndexedDB. Tracking, in-app reminders and backups work without an account or backend. Optional device notifications use Vercel and Redis. All fonts, icons and scripts are bundled locally.
 
-New visitors see the step-by-step walkthrough automatically on first launch. The built-in **Guide** page in the sidebar (or under **More** on a phone) explains every feature and can replay the tour with **Start walkthrough**; press Esc or the close button to leave the tour at any time.
+New visitors first see a short **Welcome to Saldo** screen; choosing **Next** starts the step-by-step walkthrough on first launch. The built-in **Guide** page in the sidebar (or under **More** on a phone) explains every feature and can replay the tour with **Start walkthrough**; press Esc or the close button to leave at any time.
 
 ## Run and install
 

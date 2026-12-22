@@ -51,7 +51,7 @@ const nav = {
   Guide: BookOpen,
   Settings: Cog,
 }
-const TOUR_KEY = 'saldo.walkthrough.seen'
+const TOUR_KEY = 'saldo.onboarding.seen'
 function hasSeenTour() {
   try {
     return localStorage.getItem(TOUR_KEY) === '1'

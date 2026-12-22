@@ -2126,3 +2126,72 @@ dt {
     display: none;
   }
 }
+
+/* Welcome screen shown before the walkthrough steps */
+.tour-card.tour-welcome {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(86dvh, 620px);
+  gap: 14px;
+  padding: 24px;
+}
+.tour-welcome-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tour-welcome-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--primary);
+}
+.tour-welcome-title {
+  flex: 1;
+  min-width: 0;
+}
+.tour-welcome-title h2 {
+  margin: 1px 0 0;
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+.tour-welcome-sub {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tour-welcome-head .tour-close {
+  margin: -5px -6px 0 0;
+}
+.tour-welcome .tour-copy {
+  font-size: 14px;
+  line-height: 1.65;
+}
+.tour-welcome-note {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+@media (max-width: 520px) {
+  .tour-card.tour-welcome {
+    width: calc(100vw - 20px);
+    padding: 20px 18px 18px;
+    gap: 12px;
+  }
+  .tour-welcome-title h2 {
+    font-size: 21px;
+  }
+  .tour-welcome-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+}

@@ -35,7 +35,7 @@ def exercise(browser):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.set_default_timeout(6000)
     page.add_init_script("""(() => {
-      try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}
+      try { localStorage.setItem('saldo.onboarding.seen', '1') } catch (e) {}
       Object.defineProperty(Notification, 'permission', {get: () => 'granted'})
       const fake = {
         toJSON: () => ({endpoint:'https://web.push.apple.com/example',
@@ -144,7 +144,7 @@ def exercise(browser):
 
     safari = browser.new_page(user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')
     safari.add_init_script(
-        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+        "try { localStorage.setItem('saldo.onboarding.seen', '1') } catch (e) {}"
     )
     safari.goto(origin, wait_until='networkidle')
     safari.get_by_role('button', name='Settings', exact=True).click()

@@ -46,12 +46,17 @@ def exercise(page: Page):
     page.set_default_timeout(8000)
     page.goto(ORIGIN, wait_until='networkidle')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
-    # A fresh visit opens the welcome walkthrough automatically.
-    expect(page.locator('.tour-card')).to_be_visible()
-    expect(page.locator('#tour-title')).to_have_text('Welcome to Saldo')
+    # A fresh visit opens the Welcome to Saldo intro automatically.
+    expect(page.locator('.tour-welcome')).to_be_visible()
+    expect(page.locator('#tour-welcome-title')).to_have_text('Welcome to Saldo')
+    expect(page.locator('.tour-welcome')).to_contain_text('Philippine pesos')
+    expect(page.locator('.tour-ring')).to_have_count(0)
+    page.get_by_role('button', name='Next', exact=True).click()
+    expect(page.locator('.tour-welcome')).to_have_count(0)
     titles = walk(page)
+    assert titles[0] == 'Find your way around'
     assert len(titles) == EXPECTED_STEPS
-    assert page.evaluate("localStorage.getItem('saldo.walkthrough.seen')") == '1'
+    assert page.evaluate("localStorage.getItem('saldo.onboarding.seen')") == '1'
 
     # Later visits start on the Dashboard without the tour.
     page.reload(wait_until='networkidle')
@@ -62,7 +67,10 @@ def exercise(page: Page):
     # focus containment and Escape.
     page.get_by_role('button', name='Guide', exact=True).click()
     page.get_by_role('button', name='Start walkthrough').click()
-    expect(page.locator('.tour-card')).to_be_visible()
+    expect(page.locator('.tour-welcome')).to_be_visible()
+    expect(page.locator('#tour-welcome-title')).to_have_text('Welcome to Saldo')
+    page.get_by_role('button', name='Next', exact=True).click()
+    expect(page.locator('.tour-welcome')).to_have_count(0)
     page.wait_for_selector('.tour-ring')
     page.keyboard.press('ArrowRight')
     expect(page.locator('.tour-step-label')).to_have_text(f'Step 2 of {EXPECTED_STEPS}')
@@ -89,16 +97,22 @@ if __name__ == '__main__':
         mobile = browser.new_page(viewport={'width': 390, 'height': 844})
         mobile.set_default_timeout(8000)
         mobile.goto(ORIGIN, wait_until='networkidle')
-        expect(mobile.locator('.tour-card')).to_be_visible()
-        expect(mobile.locator('#tour-title')).to_have_text('Welcome to Saldo')
+        expect(mobile.locator('.tour-welcome')).to_be_visible()
+        expect(mobile.locator('#tour-welcome-title')).to_have_text('Welcome to Saldo')
+        assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
+        mobile.get_by_role('button', name='Next', exact=True).click()
         assert len(walk(mobile)) == EXPECTED_STEPS
         assert mobile.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
-        assert mobile.evaluate("localStorage.getItem('saldo.walkthrough.seen')") == '1'
+        assert mobile.evaluate("localStorage.getItem('saldo.onboarding.seen')") == '1'
         mobile.reload(wait_until='networkidle')
         expect(mobile.locator('.tour-card')).to_have_count(0)
         mobile.get_by_role('button', name='More', exact=True).click()
         mobile.get_by_role('button', name='Guide', exact=True).click()
-        expect(mobile.get_by_role('button', name='Start walkthrough')).to_be_visible()
+        mobile.get_by_role('button', name='Start walkthrough').click()
+        expect(mobile.locator('.tour-welcome')).to_be_visible()
+        expect(mobile.locator('#tour-welcome-title')).to_have_text('Welcome to Saldo')
+        mobile.get_by_role('button', name='Close walkthrough').click()
+        expect(mobile.locator('.tour-welcome')).to_have_count(0)
         mobile.close()
         browser.close()
         print('Guide walkthrough covers every step on desktop and mobile.')

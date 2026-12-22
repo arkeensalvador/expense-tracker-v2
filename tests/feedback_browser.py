@@ -6,7 +6,7 @@ from playwright.sync_api import expect, sync_playwright
 def check_feedback(page, width, dark):
     page.set_default_timeout(5000)
     page.add_init_script(
-        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+        "try { localStorage.setItem('saldo.onboarding.seen', '1') } catch (e) {}"
     )
     page.goto('http://127.0.0.1:4173/', wait_until='networkidle')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')

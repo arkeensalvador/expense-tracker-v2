@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { ArrowLeft, ArrowRight, Check, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, Wallet, X } from 'lucide-react'
 import { useTracker, type Page } from './ui'
 
 type Placement = 'top' | 'bottom' | 'left' | 'right'
@@ -24,17 +24,16 @@ const steps: Step[] = [
     page: 'Dashboard',
     target: '[data-tour="nav"]',
     placement: 'right',
-    title: 'Welcome to Saldo',
+    title: 'Find your way around',
     body: (
       <>
         <p>
-          This walkthrough tours every part of Saldo in a few minutes. Use <strong>Next</strong> and{' '}
-          <strong>Back</strong> to move through it, and press <strong>Esc</strong> or the close
-          button to stop at any time.
+          Use the navigation to switch between Dashboard, Transactions, Accounts, and the rest of
+          Saldo. On a phone, the planning and settings pages live under <strong>More</strong>.
         </p>
         <p>
-          Saldo is local-first—your records stay in this browser. Use the navigation to switch
-          pages. On a phone, the planning and settings pages live under <strong>More</strong>.
+          Move through this tour with <strong>Next</strong> and <strong>Back</strong>; press{' '}
+          <strong>Esc</strong> or the close button to leave at any time.
         </p>
       </>
     ),
@@ -456,15 +455,17 @@ type Geo = {
 
 export function Walkthrough({ page, close }: { page: Page; close: () => void }) {
   const { go } = useTracker()
+  const [started, setStarted] = useState(false)
   const [index, setIndex] = useState(0)
   const [geo, setGeo] = useState<Geo | null>(null)
   const step = steps[index]
   const targetRef = useRef<HTMLElement | null>(null)
   const tipRef = useRef<HTMLDivElement>(null)
+  const welcomeRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    go(step.page)
-  }, [go, step.page])
+    if (started) go(step.page)
+  }, [go, started, step.page])
 
   const place = useCallback(
     (el: HTMLElement) => {
@@ -549,6 +550,7 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
   )
 
   useEffect(() => {
+    if (!started) return
     let cancelled = false
     let timer = 0
     let attempts = 0
@@ -589,9 +591,10 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
       window.clearTimeout(timer)
       window.removeEventListener('resize', onResize)
     }
-  }, [index, page, place, step.target])
+  }, [index, page, place, started, step.target])
 
   useEffect(() => {
+    if (!started) return
     const refresh = () => {
       const el = targetRef.current
       const card = tipRef.current
@@ -621,15 +624,19 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
     }
     window.addEventListener('scroll', refresh, true)
     return () => window.removeEventListener('scroll', refresh, true)
-  }, [index])
+  }, [index, started])
 
-  const activeGeo = geo && geo.index === index ? geo : null
+  const activeGeo = started && geo && geo.index === index ? geo : null
   const positioned = !!activeGeo
 
   useLayoutEffect(() => {
+    if (!started) {
+      welcomeRef.current?.focus({ preventScroll: true })
+      return
+    }
     if (!positioned) return
     tipRef.current?.focus({ preventScroll: true })
-  }, [index, positioned])
+  }, [started, index, positioned])
 
   const next = useCallback(() => {
     if (index >= steps.length - 1) {
@@ -651,16 +658,17 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
       if (event.altKey || event.ctrlKey || event.metaKey) return
       if (event.key === 'ArrowRight') {
         event.preventDefault()
-        next()
+        if (started) next()
+        else setStarted(true)
         return
       }
       if (event.key === 'ArrowLeft') {
         event.preventDefault()
-        back()
+        if (started) back()
         return
       }
       if (event.key !== 'Tab') return
-      const card = tipRef.current
+      const card = started ? tipRef.current : welcomeRef.current
       if (!card) return
       const items = Array.from(
         card.querySelectorAll<HTMLElement>(
@@ -685,7 +693,7 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [back, close, next])
+  }, [back, close, next, started])
 
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -742,64 +750,111 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
         <div className="tour-shade" style={{ inset: 0 }} />
       )}
       <div className="tour-blocker" aria-hidden="true" />
-      <div
-        ref={tipRef}
-        className="tour-card"
-        style={{
-          top: activeGeo?.top ?? 16,
-          left: activeGeo?.left ?? 16,
-          visibility: activeGeo ? 'visible' : 'hidden',
-        }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="tour-title"
-        aria-describedby="tour-body"
-        tabIndex={-1}
-      >
-        <div className="tour-top">
-          <span className="tour-step-label">
-            Step {index + 1} of {steps.length}
-          </span>
-          <button
-            type="button"
-            className="icon-btn tour-close"
-            aria-label="Close walkthrough"
-            onClick={close}
-          >
-            <X size={18} />
-          </button>
-        </div>
-        <div className="tour-progress" aria-hidden="true">
-          <i style={{ width: ((index + 1) / steps.length) * 100 + '%' }} />
-        </div>
-        <h2 id="tour-title">{step.title}</h2>
-        <div id="tour-body" className="tour-copy">
-          {step.body}
-        </div>
-        <div className="tour-footer">
-          {index > 0 ? (
-            <button type="button" className="btn" onClick={back}>
-              <ArrowLeft size={16} />
-              Back
+      {started ? (
+        <div
+          ref={tipRef}
+          className="tour-card"
+          style={{
+            top: activeGeo?.top ?? 16,
+            left: activeGeo?.left ?? 16,
+            visibility: activeGeo ? 'visible' : 'hidden',
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tour-title"
+          aria-describedby="tour-body"
+          tabIndex={-1}
+        >
+          <div className="tour-top">
+            <span className="tour-step-label">
+              Step {index + 1} of {steps.length}
+            </span>
+            <button
+              type="button"
+              className="icon-btn tour-close"
+              aria-label="Close walkthrough"
+              onClick={close}
+            >
+              <X size={18} />
             </button>
-          ) : (
-            <span />
-          )}
-          <button type="button" className="btn primary" onClick={next}>
-            {index === steps.length - 1 ? (
-              <>
-                <Check size={16} />
-                Finish
-              </>
+          </div>
+          <div className="tour-progress" aria-hidden="true">
+            <i style={{ width: ((index + 1) / steps.length) * 100 + '%' }} />
+          </div>
+          <h2 id="tour-title">{step.title}</h2>
+          <div id="tour-body" className="tour-copy">
+            {step.body}
+          </div>
+          <div className="tour-footer">
+            {index > 0 ? (
+              <button type="button" className="btn" onClick={back}>
+                <ArrowLeft size={16} />
+                Back
+              </button>
             ) : (
-              <>
-                Next
-                <ArrowRight size={16} />
-              </>
+              <span />
             )}
-          </button>
+            <button type="button" className="btn primary" onClick={next}>
+              {index === steps.length - 1 ? (
+                <>
+                  <Check size={16} />
+                  Finish
+                </>
+              ) : (
+                <>
+                  Next
+                  <ArrowRight size={16} />
+                </>
+              )}
+            </button>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div
+          ref={welcomeRef}
+          className="tour-card tour-welcome"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tour-welcome-title"
+          aria-describedby="tour-welcome-body"
+          tabIndex={-1}
+        >
+          <div className="tour-welcome-head">
+            <span className="tour-welcome-mark" aria-hidden="true">
+              <Wallet size={23} />
+            </span>
+            <div className="tour-welcome-title">
+              <h2 id="tour-welcome-title">Welcome to Saldo</h2>
+              <p className="tour-welcome-sub">Your private expense tracker for Philippine pesos</p>
+            </div>
+            <button
+              type="button"
+              className="icon-btn tour-close"
+              aria-label="Close walkthrough"
+              onClick={close}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <div id="tour-welcome-body" className="tour-copy">
+            <p>
+              Saldo brings your accounts, expenses and income, budgets, savings goals, upcoming
+              bills, debts, and reports into one calm place.
+            </p>
+            <p>
+              Everything stays in this browser—there is no account or cloud sync—so keep regular
+              backups to protect your records.
+            </p>
+          </div>
+          <div className="tour-footer">
+            <span className="tour-welcome-note">{steps.length} quick steps</span>
+            <button type="button" className="btn primary" onClick={() => setStarted(true)}>
+              Next
+              <ArrowRight size={16} />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

@@ -45,7 +45,7 @@ def check_logo(page, dark=False):
 def exercise(page):
     page.set_default_timeout(5000)
     page.add_init_script(
-        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+        "try { localStorage.setItem('saldo.onboarding.seen', '1') } catch (e) {}"
     )
     page.goto('http://127.0.0.1:4173/', wait_until='networkidle')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
@@ -378,7 +378,7 @@ def exercise(page):
     fallback = page.context.browser.new_page()
     fallback.add_init_script("delete window.showDirectoryPicker")
     fallback.add_init_script(
-        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+        "try { localStorage.setItem('saldo.onboarding.seen', '1') } catch (e) {}"
     )
     fallback.goto("http://127.0.0.1:4173/", wait_until="networkidle")
     fallback.get_by_role("button", name="Settings", exact=True).click()
