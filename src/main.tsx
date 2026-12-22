@@ -51,6 +51,21 @@ const nav = {
   Guide: BookOpen,
   Settings: Cog,
 }
+const TOUR_KEY = 'saldo.walkthrough.seen'
+function hasSeenTour() {
+  try {
+    return localStorage.getItem(TOUR_KEY) === '1'
+  } catch {
+    return true
+  }
+}
+function markTourSeen() {
+  try {
+    localStorage.setItem(TOUR_KEY, '1')
+  } catch {
+    // Storage may be blocked in private windows; the Guide stays reachable from navigation.
+  }
+}
 const pages = Object.keys(nav) as Page[]
 const loading = (
   <div role="status" className="loading">
@@ -65,7 +80,7 @@ function Workspace({ data }: { data: Data }) {
   const [account, setAccount] = useState('')
   const [editor, edit] = useState<Editor>()
   const [more, openMore] = useState(false)
-  const [tour, setTour] = useState(false)
+  const [tour, setTour] = useState(() => !hasSeenTour())
   const [today, setDay] = useState(day())
   const { selected, picker } = useRange(today)
   const { ask, confirmation } = useConfirmation()
@@ -80,7 +95,10 @@ function Workspace({ data }: { data: Data }) {
     window.scrollTo(0, 0)
   }, [])
   const startTour = useCallback(() => setTour(true), [])
-  const closeTour = useCallback(() => setTour(false), [])
+  const closeTour = useCallback(() => {
+    markTourSeen()
+    setTour(false)
+  }, [])
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
   }, [dark])

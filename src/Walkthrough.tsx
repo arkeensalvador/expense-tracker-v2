@@ -396,138 +396,240 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), Math.max(min, max))
 }
 
+function boxOf(el: HTMLElement): Box {
+  const r = el.getBoundingClientRect()
+  return { top: r.top, left: r.left, right: r.right, bottom: r.bottom }
+}
+
+function isFixed(el: HTMLElement) {
+  for (
+    let node: HTMLElement | null = el;
+    node && node !== document.body;
+    node = node.parentElement
+  ) {
+    if (getComputedStyle(node).position === 'fixed') return true
+  }
+  return false
+}
+
+function ensureVisible(el: HTMLElement, margin: number) {
+  const r = el.getBoundingClientRect()
+  const vh = window.innerHeight
+  let delta = 0
+  if (r.top < margin) delta = r.top - margin
+  else if (r.bottom > vh - margin) delta = r.bottom - (vh - margin)
+  if (Math.abs(delta) > 0.5) window.scrollBy(0, delta)
+}
+
+function positionCard(
+  r: Box,
+  side: Placement,
+  tw: number,
+  th: number,
+  vw: number,
+  vh: number,
+) {
+  const margin = 12
+  const gap = 14
+  let top: number
+  let left: number
+  if (side === 'top' || side === 'bottom') {
+    left = clamp((r.left + r.right) / 2 - tw / 2, margin, vw - tw - margin)
+    top = side === 'top' ? r.top - gap - th : r.bottom + gap
+  } else {
+    top = clamp((r.top + r.bottom) / 2 - th / 2, margin, vh - th - margin)
+    left = side === 'left' ? r.left - gap - tw : r.right + gap
+  }
+  return {
+    top: clamp(top, margin, vh - th - margin),
+    left: clamp(left, margin, vw - tw - margin),
+  }
+}
+
+type Geo = {
+  index: number
+  box: Box | null
+  top: number
+  left: number
+  side: Placement | 'center'
+}
+
 export function Walkthrough({ page, close }: { page: Page; close: () => void }) {
   const { go } = useTracker()
   const [index, setIndex] = useState(0)
+  const [geo, setGeo] = useState<Geo | null>(null)
   const step = steps[index]
   const targetRef = useRef<HTMLElement | null>(null)
   const tipRef = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState<Box | null>(null)
-  const [tipPos, setTipPos] = useState<{ top: number; left: number }>({ top: 16, left: 16 })
 
   useEffect(() => {
     go(step.page)
   }, [go, step.page])
 
-  const updateBox = useCallback(() => {
-    const el = targetRef.current
-    if (!el || !el.isConnected) {
-      setBox(null)
-      return
-    }
-    const r = el.getBoundingClientRect()
-    const next = { top: r.top, left: r.left, right: r.right, bottom: r.bottom }
-    setBox((prev) =>
-      prev &&
-      prev.top === next.top &&
-      prev.left === next.left &&
-      prev.right === next.right &&
-      prev.bottom === next.bottom
-        ? prev
-        : next,
-    )
-  }, [])
+  const place = useCallback(
+    (el: HTMLElement) => {
+      const card = tipRef.current
+      if (!card) return
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      const tw = card.offsetWidth
+      const th = card.offsetHeight
+      const margin = 12
+      const gap = 14
+      const pref = step.placement
+      const fixed = isFixed(el)
+      const fitsSide = (r: Box, side: Placement) => {
+        if (side === 'bottom') return r.bottom + gap + th <= vh - margin
+        if (side === 'top') return r.top - gap - th >= margin
+        if (side === 'right') return r.right + gap + tw <= vw - margin
+        return r.left - gap - tw >= margin
+      }
+      const apply = (side: Placement, r: Box) => {
+        const pos = positionCard(r, side, tw, th, vw, vh)
+        setGeo({ index, box: r, side, ...pos })
+      }
+      if (pref === 'left' || pref === 'right') {
+        if (!fixed) ensureVisible(el, margin)
+        const r = boxOf(el)
+        if (fitsSide(r, pref)) {
+          apply(pref, r)
+          return
+        }
+        const other: Placement = pref === 'right' ? 'left' : 'right'
+        if (fitsSide(r, other)) {
+          apply(other, r)
+          return
+        }
+      }
+      if (fixed) {
+        const r = boxOf(el)
+        const side: Placement = fitsSide(r, 'bottom')
+          ? 'bottom'
+          : fitsSide(r, 'top')
+            ? 'top'
+            : r.top > vh - r.bottom
+              ? 'top'
+              : 'bottom'
+        apply(side, r)
+        return
+      }
+      const r0 = boxOf(el)
+      const targetH = r0.bottom - r0.top
+      const preferred: Placement = pref === 'top' ? 'top' : 'bottom'
+      const opposite: Placement = preferred === 'bottom' ? 'top' : 'bottom'
+      if (targetH + th + gap + 2 * margin <= vh) {
+        // Both the target and the card fit: scroll just enough to keep them apart.
+        const minTop = preferred === 'top' ? margin + gap + th : margin
+        const maxTop =
+          preferred === 'top' ? vh - margin - targetH : vh - margin - th - gap - targetH
+        const delta = r0.top - clamp(r0.top, minTop, maxTop)
+        if (Math.abs(delta) > 0.5) window.scrollBy(0, delta)
+        let r = boxOf(el)
+        let side = preferred
+        if (!fitsSide(r, side)) {
+          const minOther = opposite === 'top' ? margin + gap + th : margin
+          const maxOther =
+            opposite === 'top' ? vh - margin - targetH : vh - margin - th - gap - targetH
+          const shift = r.top - clamp(r.top, minOther, maxOther)
+          if (Math.abs(shift) > 0.5) {
+            window.scrollBy(0, shift)
+            r = boxOf(el)
+          }
+          if (fitsSide(r, opposite)) side = opposite
+        }
+        apply(side, r)
+        return
+      }
+      // Tall panels: show the top of the target above a card anchored near the bottom.
+      const delta = r0.top - margin
+      if (Math.abs(delta) > 0.5) window.scrollBy(0, delta)
+      apply('bottom', boxOf(el))
+    },
+    [index, step.placement],
+  )
 
   useEffect(() => {
     let cancelled = false
     let timer = 0
     let attempts = 0
-    setBox(null)
-    function find() {
+    setGeo(null)
+    targetRef.current = null
+    function fallback() {
+      const card = tipRef.current
+      const w = card?.offsetWidth ?? 370
+      const h = card?.offsetHeight ?? 300
+      const vw = window.innerWidth
+      const vh = window.innerHeight
+      setGeo({
+        index,
+        box: null,
+        side: 'center',
+        top: clamp((vh - h) / 2, 12, vh - h - 12),
+        left: clamp((vw - w) / 2, 12, vw - w - 12),
+      })
+    }
+    function search() {
       if (cancelled) return
       const el = visible(step.target)
       if (!el) {
-        if (attempts++ < 100) timer = window.setTimeout(find, 50)
-        else {
-          targetRef.current = null
-          setBox(null)
-        }
+        if (attempts++ < 100) timer = window.setTimeout(search, 50)
+        else fallback()
         return
       }
       targetRef.current = el
-      el.scrollIntoView({ block: 'center', inline: 'nearest' })
-      updateBox()
-      timer = window.setTimeout(() => {
-        if (!cancelled) updateBox()
-      }, 60)
+      place(el)
     }
-    find()
+    search()
+    const onResize = () => {
+      if (targetRef.current?.isConnected) place(targetRef.current)
+    }
+    window.addEventListener('resize', onResize)
     return () => {
       cancelled = true
       window.clearTimeout(timer)
+      window.removeEventListener('resize', onResize)
     }
-  }, [index, page, step.target, updateBox])
+  }, [index, page, place, step.target])
 
   useEffect(() => {
-    const update = () => updateBox()
-    window.addEventListener('scroll', update, true)
-    window.addEventListener('resize', update)
-    return () => {
-      window.removeEventListener('scroll', update, true)
-      window.removeEventListener('resize', update)
+    const refresh = () => {
+      const el = targetRef.current
+      const card = tipRef.current
+      if (!el || !el.isConnected || !card) return
+      setGeo((prev) => {
+        if (!prev || !prev.box || prev.side === 'center' || prev.index !== index) return prev
+        const r = boxOf(el)
+        const pos = positionCard(
+          r,
+          prev.side,
+          card.offsetWidth,
+          card.offsetHeight,
+          window.innerWidth,
+          window.innerHeight,
+        )
+        if (
+          prev.box.top === r.top &&
+          prev.box.left === r.left &&
+          prev.box.right === r.right &&
+          prev.box.bottom === r.bottom &&
+          prev.top === pos.top &&
+          prev.left === pos.left
+        )
+          return prev
+        return { ...prev, box: r, ...pos }
+      })
     }
-  }, [updateBox])
+    window.addEventListener('scroll', refresh, true)
+    return () => window.removeEventListener('scroll', refresh, true)
+  }, [index])
+
+  const activeGeo = geo && geo.index === index ? geo : null
+  const positioned = !!activeGeo
 
   useLayoutEffect(() => {
-    const tip = tipRef.current
-    if (!tip) return
-    const tw = tip.offsetWidth
-    const th = tip.offsetHeight
-    const vw = window.innerWidth
-    const vh = window.innerHeight
-    const margin = 12
-    const gap = 14
-    if (!box) {
-      setTipPos({
-        top: clamp((vh - th) / 2, margin, vh - th - margin),
-        left: clamp((vw - tw) / 2, margin, vw - tw - margin),
-      })
-      return
-    }
-    const sx = clamp(box.left - 7, 0, vw)
-    const sy = clamp(box.top - 7, 0, vh)
-    const ex = clamp(box.right + 7, 0, vw)
-    const ey = clamp(box.bottom + 7, 0, vh)
-    const fits: Record<Placement, boolean> = {
-      top: sy - gap >= th,
-      bottom: vh - ey - gap >= th,
-      left: sx - gap >= tw,
-      right: vw - ex - gap >= tw,
-    }
-    const order: Placement[] = step.placement
-      ? [step.placement, 'bottom', 'top', 'right', 'left']
-      : ex - sx > vw * 0.62
-        ? ['bottom', 'top', 'left', 'right']
-        : sx < vw * 0.3
-          ? ['right', 'bottom', 'top', 'left']
-          : ['bottom', 'right', 'top', 'left']
-    const chosen = order.find((placement) => fits[placement])
-    if (!chosen) {
-      setTipPos({
-        top: clamp((vh - th) / 2, margin, vh - th - margin),
-        left: clamp((vw - tw) / 2, margin, vw - tw - margin),
-      })
-      return
-    }
-    let top = 0
-    let left = 0
-    if (chosen === 'top' || chosen === 'bottom') {
-      left = (sx + ex) / 2 - tw / 2
-      top = chosen === 'top' ? sy - gap - th : ey + gap
-    } else {
-      top = (sy + ey) / 2 - th / 2
-      left = chosen === 'left' ? sx - gap - tw : ex + gap
-    }
-    setTipPos({
-      top: clamp(top, margin, vh - th - margin),
-      left: clamp(left, margin, vw - tw - margin),
-    })
-  }, [box, index, step.placement])
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => tipRef.current?.focus({ preventScroll: true }))
-    return () => cancelAnimationFrame(id)
-  }, [index])
+    if (!positioned) return
+    tipRef.current?.focus({ preventScroll: true })
+  }, [index, positioned])
 
   const next = useCallback(() => {
     if (index >= steps.length - 1) {
@@ -588,6 +690,7 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
   const vw = window.innerWidth
   const vh = window.innerHeight
   const pad = 7
+  const box = activeGeo?.box ?? null
   const hole = box
     ? {
         sx: clamp(box.left - pad, 0, vw),
@@ -642,7 +745,11 @@ export function Walkthrough({ page, close }: { page: Page; close: () => void }) 
       <div
         ref={tipRef}
         className="tour-card"
-        style={{ top: tipPos.top, left: tipPos.left }}
+        style={{
+          top: activeGeo?.top ?? 16,
+          left: activeGeo?.left ?? 16,
+          visibility: activeGeo ? 'visible' : 'hidden',
+        }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="tour-title"

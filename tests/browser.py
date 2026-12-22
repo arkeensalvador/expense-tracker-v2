@@ -44,6 +44,9 @@ def check_logo(page, dark=False):
 
 def exercise(page):
     page.set_default_timeout(5000)
+    page.add_init_script(
+        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+    )
     page.goto('http://127.0.0.1:4173/', wait_until='networkidle')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     button = lambda name: page.get_by_role("button", name=name, exact=True)
@@ -374,6 +377,9 @@ def exercise(page):
     # Exercise the fallback in a new profile without a picker.
     fallback = page.context.browser.new_page()
     fallback.add_init_script("delete window.showDirectoryPicker")
+    fallback.add_init_script(
+        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+    )
     fallback.goto("http://127.0.0.1:4173/", wait_until="networkidle")
     fallback.get_by_role("button", name="Settings", exact=True).click()
     expect(fallback.get_by_text("This browser cannot overwrite",exact=False)).to_be_visible()

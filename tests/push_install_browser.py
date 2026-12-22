@@ -8,6 +8,7 @@ def exercise(browser):
         user_agent='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
     )
     page.add_init_script("""(() => {
+        try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}
         Object.defineProperty(navigator, 'standalone', {value: true})
         Object.defineProperty(Notification, 'permission', {value: 'default'})
         const register = navigator.serviceWorker.register.bind(navigator.serviceWorker)

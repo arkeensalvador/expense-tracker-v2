@@ -6,6 +6,9 @@ from playwright.sync_api import sync_playwright, expect
 
 def exercise(page):
     page.set_default_timeout(4500)
+    page.add_init_script(
+        "try { localStorage.setItem('saldo.walkthrough.seen', '1') } catch (e) {}"
+    )
     page.goto('http://127.0.0.1:4173/', wait_until='networkidle')
     page.evaluate('navigator.serviceWorker.ready.then(() => true)')
     page.context.set_offline(True)
