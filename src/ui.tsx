@@ -120,6 +120,7 @@ export type Page =
   | 'Debts & Loans'
   | 'Upcoming bills'
   | 'Reports'
+  | 'Guide'
   | 'Settings'
 export type Context = {
   data: Data

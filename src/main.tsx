@@ -11,6 +11,7 @@ import {
   Target,
   CalendarClock,
   ChartColumn,
+  BookOpen,
   Settings as Cog,
   Sun,
   Moon,
@@ -31,6 +32,7 @@ import { Transactions, Accounts, Bills, Goals, Budgets, Categories } from './Rec
 import { Debts, DebtReminders } from './Debts'
 import { Forms } from './Forms'
 import { Settings } from './Settings'
+import { Guide } from './Guide'
 import { useReminders } from './push'
 
 const Dashboard = lazy(() => import('./Dashboard').then((m) => ({ default: m.Dashboard })))
@@ -45,6 +47,7 @@ const nav = {
   'Upcoming bills': CalendarClock,
   Categories: Tags,
   Reports: ChartColumn,
+  Guide: BookOpen,
   Settings: Cog,
 }
 const pages = Object.keys(nav) as Page[]
@@ -195,6 +198,7 @@ function Workspace({ data }: { data: Data }) {
             </div>
           )}
           {page === 'Reports' && <Reports range={selected} />}
+          {page === 'Guide' && <Guide />}
           {page === 'Settings' && <Settings reminders={reminders} />}
         </Suspense>
       </main>
