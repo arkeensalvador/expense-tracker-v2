@@ -120,13 +120,14 @@ if __name__ == '__main__':
         assert mobile.evaluate("localStorage.getItem('saldo.onboarding.seen')") == '1'
         mobile.reload(wait_until='networkidle')
         expect(mobile.locator('.tour-card')).to_have_count(0)
-        # The bottom navigation stays fixed at the bottom while the page scrolls.
+        # The bottom navigation stays fixed above the bottom edge while scrolling.
         nav_box = nav.bounding_box()
-        assert nav_box and abs(nav_box['y'] + nav_box['height'] - 844) < 1, nav_box
+        assert nav_box and nav_box['y'] + nav_box['height'] >= 844 - 20, nav_box
+        nav_top = nav_box['y']
         mobile.evaluate('window.scrollTo(0, 500)')
         mobile.wait_for_timeout(120)
         nav_box = nav.bounding_box()
-        assert nav_box and abs(nav_box['y'] + nav_box['height'] - 844) < 1, nav_box
+        assert nav_box and abs(nav_box['y'] - nav_top) < 0.5, nav_box
         mobile.evaluate('window.scrollTo(0, 0)')
         mobile.get_by_role('button', name='More', exact=True).click()
         mobile.get_by_role('button', name='Guide', exact=True).click()

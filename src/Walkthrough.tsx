@@ -397,7 +397,17 @@ function clamp(value: number, min: number, max: number) {
 
 function boxOf(el: HTMLElement): Box {
   const r = el.getBoundingClientRect()
-  return { top: r.top, left: r.left, right: r.right, bottom: r.bottom }
+  const box = { top: r.top, left: r.left, right: r.right, bottom: r.bottom }
+  if (el.matches('nav.bottom')) {
+    const fab = el.querySelector<HTMLElement>('.fab')?.getBoundingClientRect()
+    if (fab && fab.width > 0 && fab.height > 0) {
+      box.top = Math.min(box.top, fab.top)
+      box.left = Math.min(box.left, fab.left)
+      box.right = Math.max(box.right, fab.right)
+      box.bottom = Math.max(box.bottom, fab.bottom)
+    }
+  }
+  return box
 }
 
 function isFixed(el: HTMLElement) {
@@ -423,10 +433,13 @@ function bottomInset() {
     r.width <= 0 ||
     r.height <= 0 ||
     r.top <= rawVh * 0.5 ||
-    r.bottom < rawVh - 2
+    r.bottom < rawVh * 0.75
   )
     return 0
-  return Math.max(0, rawVh - r.top)
+  const fab = nav.querySelector<HTMLElement>('.fab')
+  const fabRect = fab?.getBoundingClientRect()
+  const top = fabRect && fabRect.height > 0 ? Math.min(r.top, fabRect.top) : r.top
+  return Math.max(0, rawVh - top)
 }
 
 function ensureVisible(el: HTMLElement, margin: number) {
