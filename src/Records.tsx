@@ -315,7 +315,10 @@ export function Entries({
 export function Accounts({ compact = false }: { compact?: boolean }) {
   const { data, edit, go, ask } = useTracker()
   const [deleting, setDeleting] = useState<{ account: Account; withPlan: boolean }>()
-  const list = balances(data.accounts, data.transactions).filter((a) => !compact || !a.archived)
+  const linked = new Set(data.debts.map((d) => d.id))
+  const list = balances(data.accounts, data.transactions).filter(
+    (a) => !linked.has(a.id) && (!compact || !a.archived),
+  )
   return (
     <>
       {!compact && (
@@ -340,7 +343,6 @@ export function Accounts({ compact = false }: { compact?: boolean }) {
           >
             <strong>{a.name}</strong>
             {a.archived && ' (archived)'}
-            {data.debts.some((d) => d.id === a.id) && <small>Linked debt</small>}
             {!compact && <small>Opening balance {money(a.opening)}</small>}
           </button>
           <strong>{money(balance)}</strong>

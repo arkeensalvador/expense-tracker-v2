@@ -123,6 +123,10 @@ def exercise(page):
     submit()
     expect(summary).to_contain_text('-₱12,000.00')
     expect(page.locator('.debt-row')).to_have_count(2)
+    # Linked debt accounts stay under Debts & Loans, not in Accounts and wallets.
+    button('Accounts').click()
+    expect(page.locator('.account-row').filter(has_text='Existing credit card')).to_have_count(0)
+    button('Debts & Loans').click()
     card = page.locator('.debt-row').filter(has_text='Existing credit card')
     card.get_by_role('button', name='Record payment').click()
     field('amount').fill('2000')

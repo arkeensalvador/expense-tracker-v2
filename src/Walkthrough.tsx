@@ -168,9 +168,9 @@ const steps: Step[] = [
     title: 'Accounts and transfers',
     body: (
       <p>
-        Add accounts for cash, banks, cards, or e-wallets, and set each opening balance. Use{' '}
+        Add accounts for cash, banks, or e-wallets, and set each opening balance. Use{' '}
         <strong>Transfer</strong> to move money between accounts without counting it as income or
-        spending.
+        spending. Accounts linked to a debt stay under <strong>Debts &amp; Loans</strong>.
       </p>
     ),
   },

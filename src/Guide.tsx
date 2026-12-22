@@ -177,7 +177,8 @@ export function Guide({ onTour }: { onTour: () => void }) {
           <Section id="accounts" title="Accounts" icon={Wallet} links={['Accounts']}>
             <p>
               Every peso lives in an account: cash on hand, a bank account, a credit card, or an
-              e-wallet. The balances of all active accounts add up to your total balance.
+              e-wallet. The balances of all active accounts add up to your total balance. Accounts
+              linked to a tracked debt are managed from Debts &amp; Loans instead.
             </p>
             <ul className="guide-list">
               <li>
