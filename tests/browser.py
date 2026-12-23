@@ -144,6 +144,24 @@ def exercise(page):
     sector = expenses_donut.locator("path.recharts-sector")
     expect(sector).to_have_count(1)
     assert sector.evaluate("el => el.getTotalLength()") > 790
+    for width in (451, 320, 1440):
+        page.set_viewport_size({"width": width, "height": 901})
+        for title in ("Expenses by category", "Account balances"):
+            chart = page.locator(".panel").filter(has=page.get_by_role("heading", name=title, exact=True))
+            ring = chart.locator("path.recharts-sector")
+            expect(ring).to_have_count(1)
+            page.wait_for_function("""title => {
+                const heading = [...document.querySelectorAll('.panel h2')].find(h => h.textContent === title)
+                const path = heading?.closest('.panel').querySelector('path.recharts-sector')
+                if (!path) return false
+                const box = path.getBoundingClientRect()
+                const svg = path.ownerSVGElement.getBoundingClientRect()
+                return Math.abs(svg.width - path.closest('.recharts-responsive-container').clientWidth) <= 1 &&
+                    box.top > svg.top && box.bottom < svg.bottom &&
+                    box.left > svg.left && box.right < svg.right &&
+                    Math.abs(box.height - box.width) < 1
+            }""", arg=title)
+    page.set_viewport_size({"width": 1440, "height": 950})
     button("Set monthly budget").click()
     calendar("Month").get_by_role("button",name="This month",exact=True).click()
     field("amount").fill('500')

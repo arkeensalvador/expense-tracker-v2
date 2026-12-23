@@ -12,7 +12,16 @@ import {
   saveTransaction,
   DuplicateError,
 } from '../src/db'
-import { initialData, localTime, parseBackup, portable, uuid } from '../src/model'
+import {
+  accountType,
+  canUseAccount,
+  expenseMethod,
+  initialData,
+  localTime,
+  parseBackup,
+  portable,
+  uuid,
+} from '../src/model'
 import {
   debtOverview,
   dueLabel,
@@ -191,3 +200,52 @@ it('restores paired payments, rejects dangling links and upgrades version one ba
   expect(after.transactions.some((t) => t.interestFor)).toBe(false)
   expect((await summary()).netWorth).toBe(99000)
 })
+
+it('suggests methods for older backups and respects explicit account types', () => {
+  const data = initialData()
+  for (const a of data.accounts) delete a.accountType
+  const restored = parseBackup(JSON.stringify(portable(data))).data
+  expect(restored.accounts.map((a) => expenseMethod(restored, a.id))).toEqual([
+    'Cash',
+    'E-wallet',
+    'E-wallet',
+    'Bank transfer',
+    'Bank transfer',
+  ])
+  restored.accounts[1].accountType = 'Credit card'
+  expect(accountType(restored.accounts[1])).toBe('Credit card')
+  expect(expenseMethod(restored, card.id)).toBe('Credit card')
+  expect(canUseAccount(restored, restored.accounts[1], 'transfer')).toBe(false)
+})
+
+it.each(['Credit card', 'Personal loan', 'Installment plan'] as const)(
+  'enforces account roles for %s',
+  async (kind) => {
+    await savePlan({ ...terms, kind }, { name: 'Tracked', opening: 100000 })
+    const data = await snapshot()
+    const account = data.accounts.find((a) => a.id === data.debts[0].id)!
+    for (const role of ['income', 'expense', 'transfer', 'destination'] as const) {
+      expect(canUseAccount(data, account, role)).toBe(
+        kind === 'Credit card' && (role === 'expense' || role === 'destination'),
+      )
+    }
+    const stamp = new Date().toISOString()
+    await expect(
+      saveTransaction({
+        id: uuid(),
+        accountId: account.id,
+        toId: cash.id,
+        type: 'transfer',
+        amount: 100,
+        date: localTime(),
+        categoryId: null,
+        description: '',
+        method: 'Transfer',
+        receipt: null,
+        tags: [],
+        createdAt: stamp,
+        updatedAt: stamp,
+      }),
+    ).rejects.toThrow('eligible account')
+  },
+)

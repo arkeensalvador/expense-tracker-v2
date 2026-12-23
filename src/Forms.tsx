@@ -6,6 +6,10 @@ import { parseISO } from 'date-fns'
 import { DatePicker, type DateMode } from './components/ui/date-picker'
 import {
   uuid,
+  accountType,
+  accountTypes,
+  canUseAccount,
+  expenseMethod,
   localTime,
   UserError,
   message,
@@ -79,6 +83,7 @@ function FormDate({
   )
 }
 function FormSelect({
+  onSelect,
   form,
   name,
   label,
@@ -91,6 +96,7 @@ function FormSelect({
   name: string
   label: string
   initial?: string
+  onSelect?: (value: string) => void
   options: readonly Choice[]
   placeholder?: string
   required?: boolean
@@ -121,7 +127,10 @@ function FormSelect({
         invalid={fieldState.invalid}
         errorId={fieldState.invalid ? errorId : undefined}
         value={field.value ?? ''}
-        onChange={field.onChange}
+        onChange={(value) => {
+          field.onChange(value)
+          onSelect?.(value)
+        }}
         placeholder={placeholder}
         options={options}
       />
@@ -231,7 +240,7 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
   const sources =
     e.form === 'payment'
       ? balances(data.accounts, data.transactions).filter(
-          (a) => !a.archived && !data.debts.some((d) => d.id === a.id),
+          (a) => !a.archived && canUseAccount(data, a, 'transfer'),
         )
       : []
   const linked = e.form === 'debt' ? (form.watch('link') ?? e.link ?? '') : ''
@@ -300,18 +309,40 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
       </label>
     )
   }
+  function available(role: Kind | 'destination', current?: string) {
+    return data.accounts.filter(
+      (a) => (!a.archived || a.id === current) && canUseAccount(data, a, role),
+    )
+  }
+  const original = editing ? tx?.accountId : undefined
+  const preferred =
+    tx?.accountId ?? bill?.accountId ?? (e.form === 'transaction' ? e.accountId : undefined)
+  const choices = e.form === 'transaction' ? available(kind, original) : []
+  const initialAccount = preferred
+    ? (choices.find((a) => a.id === preferred)?.id ?? '')
+    : choices[0]?.id
+  const selected = e.form === 'transaction' ? form.watch('accountId', initialAccount ?? '') : ''
   function account(label: string, value?: string, field = 'accountId') {
+    const options = available(field === 'toId' ? 'destination' : kind, editing ? value : undefined)
     return (
       <FormSelect
         key={field}
+        onSelect={
+          field === 'accountId' && e.form === 'transaction' && kind === 'expense'
+            ? (id) => {
+                if (id !== selected) form.setValue('method', expenseMethod(data, id))
+              }
+            : undefined
+        }
         form={form}
         name={field}
         label={label}
-        initial={value}
+        initial={options.find((a) => a.id === value)?.id}
         placeholder="Select account"
-        options={data.accounts
-          .filter((a) => !a.archived || a.id === value)
-          .map((a) => ({ value: a.id, label: a.name + (a.archived ? ' (archived)' : '') }))}
+        options={options.map((a) => ({
+          value: a.id,
+          label: a.name + (a.archived ? ' (archived)' : ''),
+        }))}
       />
     )
   }
@@ -407,6 +438,7 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
           await save('accounts', {
             id,
             name: f.name,
+            accountType: f.accountType as Account['accountType'],
             opening: amount(f.amount, true),
             archived: e.item?.archived ?? false,
             color: f.color,
@@ -481,7 +513,14 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
             toId: kind === 'transfer' ? f.toId : null,
             date: f.date,
             description: f.description || '',
-            method: f.method,
+            method:
+              kind === 'expense'
+                ? f.method
+                : editing && tx?.type === kind
+                  ? tx.method
+                  : kind === 'transfer'
+                    ? 'Transfer'
+                    : 'Income',
             tags: parseTags(f.tags ?? ''),
             receipt: file ? await receiptURL(file) : removeReceipt ? null : (tx?.receipt ?? null),
             createdAt: editing ? tx!.createdAt : now,
@@ -623,6 +662,8 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
                     onClick={() => {
                       if (kind === k) return
                       form.setValue('categoryId', k === tx?.type ? (tx.categoryId ?? '') : '')
+                      if (!available(k, original).some((a) => a.id === selected))
+                        form.setValue('accountId', '')
                       setKind(k)
                     }}
                   >
@@ -638,13 +679,7 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
               form={form}
               initial={tx?.date ?? localTime()}
             />
-            {account(
-              kind === 'transfer' ? 'From account' : 'Account',
-              tx?.accountId ??
-                bill?.accountId ??
-                data.accounts.find((a) => a.id === e.accountId && !a.archived)?.id ??
-                data.accounts.find((a) => !a.archived)?.id,
-            )}
+            {account(kind === 'transfer' ? 'From account' : 'Account', initialAccount)}
             {kind === 'transfer'
               ? account('To account', tx?.toId ?? undefined, 'toId')
               : category(kind, kind === tx?.type ? tx?.categoryId : bill?.categoryId)}
@@ -657,23 +692,29 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
                 defaultValue={tx?.description ?? bill?.name}
               />
             </label>
-            <FormSelect
-              form={form}
-              name="method"
-              label="Payment method"
-              initial={tx?.method ?? 'Cash'}
-              options={Array.from(
-                new Set([
-                  'Cash',
-                  'E-wallet',
-                  'Debit card',
-                  'Credit card',
-                  'Bank transfer',
-                  'Other',
-                  ...(tx ? [tx.method] : []),
-                ]),
-              )}
-            />
+            {kind === 'expense' && (
+              <FormSelect
+                form={form}
+                name="method"
+                label="Payment method"
+                initial={
+                  tx?.type === 'expense' && tx.accountId === selected
+                    ? tx.method
+                    : expenseMethod(data, selected)
+                }
+                options={Array.from(
+                  new Set([
+                    'Cash',
+                    'E-wallet',
+                    'Debit card',
+                    'Credit card',
+                    'Bank transfer',
+                    'Other',
+                    ...(tx?.type === 'expense' ? [tx.method] : []),
+                  ]),
+                )}
+              />
+            )}
             <label>
               Tags
               <input
@@ -724,6 +765,13 @@ export function Forms({ editor: e, close }: { editor: Editor; close: () => void 
         {e.form === 'account' && (
           <>
             {nameInput()}
+            <FormSelect
+              form={form}
+              name="accountType"
+              label="Account type"
+              initial={e.item ? accountType(e.item) : 'Bank account'}
+              options={accountTypes}
+            />
             <div className="wide">{cash('Opening balance', e.item?.opening ?? 0)}</div>
             <Style item={e.item} form={form} />
           </>

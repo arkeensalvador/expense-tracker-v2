@@ -1,6 +1,6 @@
 import { addMonths, differenceInCalendarDays, parseISO } from 'date-fns'
 import { balances, duplicate, money } from './finance'
-import { day, uuid, UserError, type Data, type Debt, type Entry } from './model'
+import { canUseAccount, day, uuid, UserError, type Data, type Debt, type Entry } from './model'
 import { mutate, put, DuplicateError } from './db'
 
 export function debtOverview(data: Data, today: string) {
@@ -179,7 +179,9 @@ export function recordPayment(payment: Payment, allowDuplicate = false, confirma
       throw new UserError('This debt is no longer outstanding.')
     if (
       accountId === debtId ||
-      !data.accounts.some((a) => a.id === accountId && !a.archived) ||
+      !data.accounts.some(
+        (a) => a.id === accountId && !a.archived && canUseAccount(data, a, 'transfer'),
+      ) ||
       data.debts.some((d) => d.id === accountId)
     )
       throw new UserError('Choose an active payment account.')

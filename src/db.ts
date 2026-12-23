@@ -2,6 +2,7 @@ import Dexie, { type Table } from 'dexie'
 import { addWeeks, addMonths, addYears, getDaysInMonth, parseISO, setDate } from 'date-fns'
 import {
   application,
+  canUseAccount,
   tables,
   parseData,
   initialData,
@@ -228,6 +229,15 @@ export function saveTransaction(
     if (savedReceipt && savedReceipt !== t.receipt) requireDeletion(confirmation)
     if (d.transactions.some((r) => r.interestFor && (r.interestFor === t.id || r.id === t.id)))
       throw new UserError('Remove the split payment and record the corrected amounts together.')
+    const source = d.accounts.find((a) => a.id === t.accountId)
+    const target = d.accounts.find((a) => a.id === t.toId)
+    if (
+      (source && !canUseAccount(d, source, t.type)) ||
+      (target && !canUseAccount(d, target, 'destination'))
+    )
+      throw new UserError(
+        'Choose an eligible account. Use Record payment in Debts & Loans for loan repayments.',
+      )
     if (!allowDuplicate && duplicate(d.transactions, t))
       throw new DuplicateError('A matching transaction exists at this time. Save another copy?')
     if (bill) {

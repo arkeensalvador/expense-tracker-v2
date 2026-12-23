@@ -222,7 +222,12 @@ export function Guide({ onTour }: { onTour: () => void }) {
                 it. <strong>Transfer</strong> moves money between two of your accounts.
               </li>
               <li>
-                Add a category, payment method, note, comma-separated tags, and an optional JPEG,
+                For expenses, the account type suggests a payment method. Change it if needed.
+                Credit cards can pay for expenses or receive transfers. Use{' '}
+                <strong>Record payment</strong> in Debts &amp; Loans for loans and installment plans.
+              </li>
+              <li>
+                Add a category, note, comma-separated tags, and an optional JPEG,
                 PNG, or WebP receipt up to 5 MiB.
               </li>
               <li>

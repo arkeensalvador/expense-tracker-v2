@@ -207,6 +207,8 @@ export function CashChart({ rows, range, unit }: { rows: Entry[]; range: Range; 
     </Panel>
   )
 }
+const donutRadius = 74
+
 export function Distribution({ rows, accounts = false }: { rows: Entry[]; accounts?: boolean }) {
   const { data } = useTracker()
   const list = (
@@ -223,7 +225,7 @@ export function Distribution({ rows, accounts = false }: { rows: Entry[]; accoun
   return (
     <Panel title={accounts ? 'Account balances' : 'Expenses by category'}>
       {!!positive.length && (
-        <div className="h-40">
+        <div style={{ height: 2 * (donutRadius + 6) }}>
           <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             <PieChart>
               <Pie
@@ -231,7 +233,7 @@ export function Distribution({ rows, accounts = false }: { rows: Entry[]; accoun
                 dataKey="value"
                 nameKey="name"
                 innerRadius={52}
-                outerRadius={74}
+                outerRadius={donutRadius}
                 paddingAngle={0}
                 startAngle={90}
                 endAngle={-270}

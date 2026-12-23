@@ -58,7 +58,23 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i)
 const icon = z.enum(symbols)
 const date = z.iso.date()
 const category = z.strictObject({ id, name, type: z.enum(['income', 'expense']), color, icon })
-const account = z.strictObject({ id, name, opening: cents, archived: z.boolean(), icon, color })
+export const accountTypes = [
+  'Cash',
+  'Bank account',
+  'Savings account',
+  'E-wallet',
+  'Credit card',
+  'Other',
+] as const
+const account = z.strictObject({
+  id,
+  name,
+  accountType: z.enum(accountTypes).optional(),
+  opening: cents,
+  archived: z.boolean(),
+  icon,
+  color,
+})
 const debt = z.strictObject({
   id, // The matching account holds the balance and name.
   kind: z.enum(['Credit card', 'Personal loan', 'Installment plan']),
@@ -245,6 +261,39 @@ export function portable(data: Data, date = new Date()): Backup {
 }
 
 const stableId = (n: number) => 'e13f83ab-1e35-4447-9901-' + String(n).padStart(12, '0')
+const starterTypes = ['Cash', 'E-wallet', 'E-wallet', 'Bank account', 'Savings account'] as const
+export function accountType(a: Account): (typeof accountTypes)[number] {
+  if (a.accountType) return a.accountType
+  // Original starter IDs remain stable when users rename their wallets.
+  const starter = starterTypes.find((_, i) => a.id === stableId(50 + i))
+  if (starter) return starter
+  switch (a.icon) {
+    case 'Banknote':
+      return 'Cash'
+    case 'Landmark':
+      return 'Bank account'
+    case 'PiggyBank':
+      return 'Savings account'
+    case 'Smartphone':
+      return 'E-wallet'
+    default:
+      return 'Other'
+  }
+}
+function effectiveType(data: Data, a: Account) {
+  return data.debts.find((d) => d.id === a.id)?.kind ?? accountType(a)
+}
+export function canUseAccount(data: Data, a: Account, role: Kind | 'destination') {
+  const type = effectiveType(data, a)
+  if (type === 'Personal loan' || type === 'Installment plan') return false
+  return type !== 'Credit card' || role === 'expense' || role === 'destination'
+}
+export function expenseMethod(data: Data, id: string) {
+  const a = data.accounts.find((a) => a.id === id)
+  if (!a) return 'Other'
+  const type = data.debts.find((d) => d.id === id)?.kind ?? accountType(a)
+  return type === 'Bank account' || type === 'Savings account' ? 'Bank transfer' : type
+}
 export function initialData(): Data {
   const categories = [
     'Food & Drinks',
@@ -280,6 +329,7 @@ export function initialData(): Data {
     accounts: ['Cash', 'GCash', 'Maya', 'Bank Account', 'Savings Account'].map((name, i) => ({
       name,
       id: stableId(50 + i),
+      accountType: starterTypes[i],
       opening: 0,
       archived: false,
       icon: icons[i],
